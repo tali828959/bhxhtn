@@ -1,0 +1,464 @@
+{% extends "quanlyxangxe/base_xangxe.html" %}
+{% block title %}Danh sách điều xe{% endblock %}
+{% block content %}
+<style>
+  .update-form {
+    display: none;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    border: 1px solid #ccc;
+    padding: 20px;
+    margin-top: 30px;
+    border-radius: 10px;
+    background: #f9f9f9;
+  }
+
+  .update-form.show {
+    display: block;
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .hidden {
+    display: none;
+  }
+</style>
+<h4 class="mb-3 text-primary">📋 Tra Cứu Danh Sách Điều Xe Theo Tháng: </h4>
+<!--Form lọc giá trị-->
+<form method="GET" class="row g-2 mb-4">
+  <div class="col-md-3">
+    <label>Chọn Tháng Năm Tra Cứu:</label>
+<!--    <input type="month" name="thang_nam" value="{{ request.GET.thang_nam|default:thang_nam }}" class="form-control">-->
+    <input type="month" id="monthPicker" name="thang_nam" class="form-control"  value="{{ request.GET.thang_nam|default:thang_nam }}">
+  </div>
+  <div class="col-md-3 d-flex align-items-end">
+    <button type="submit" class="btn btn-primary w-100">Lọc</button>
+  </div>
+</form>
+<!--Form thêm mới lệnh điều xe - Ban đầu sẽ bị ẩn -->
+<button id="btn-them-moi" class="btn btn-primary mb-3">Thêm Mới Lệnh Điều Xe</button>
+<div id="form-them-moi" class="card p-3" style="display: none;">
+  <form method="POST" action="{% url 'quanlyxangxe:them_dieuxe' %}">
+    {% csrf_token %}
+    <div class="row g-3">
+      <div class="col-md-2">
+        <label>Số lệnh:</label>
+        <input type="text" class="form-control" value="{{ so_max }}" required readonly disabled>
+        <input type="hidden" name="SO" value="{{ so_max }}">
+      </div>
+      <div class="col-md-3">
+        <label>Xe:</label>
+        <select name="ID_XE" class="form-select" required>
+          <option value="">Chọn Xe - Tài Xế</option>
+          {% for xe in ds_xe %}
+            <option value="{{ xe.ID }}">{{ xe.SODK }} - {{ xe.ID_NV.HOTEN }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label>Phòng:</label>
+        <select name="ID_PHONG" id="phongban" class="form-select" required>
+          <option value="">-- Chọn Phòng Ban --</option>
+          {% for phong in ds_phong %}
+            <option value="{{ phong.ID }}" data-tenphong="{{ phong.TENDV }}">{{ phong.TENDV }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3" >
+        <label>Lãnh Đạo:</label>
+        <select name="ID_NV" id="nhanvien" class="form-select" required disabled>
+          <option value="">-- Lãnh Đạo Dùng Xe --</option>
+          {% for nv in ds_nv %}
+            <option value="{{ nv.ID }}" data-phongban="{{ nv.ID_PHONG.ID }}">{{ nv.HOTEN }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label>Ngày Lập:</label>
+        <input type="date" name="NGAY" class="form-control" value="{{ ngay_thang_nam }}" required >
+      </div>
+      <div class="col-md-4">
+        <label>Công việc:</label>
+        <input type="text" name="CONGVIEC" class="form-control">
+      </div>
+      <div class="col-md-4">
+        <label>Nơi Công Tác:</label>
+        <input type="text" name="NOIDEN" class="form-control" required>
+      </div>
+      <div class="col-md-2">
+      </div>
+      <div class="col-md-2">
+        <label>Ngày Đi:</label>
+        <input type="date" name="NGAYDI" class="form-control" value="{{ ngay_thang_nam }}" required>
+      </div>
+      <div class="col-md-2">
+        <label>Ngày Đến:</label>
+        <input type="date" name="NGAYDEN" class="form-control" value="{{ ngay_thang_nam }}" required>
+      </div>
+      <div class="col-md-2">
+        <label>Km Bắt Đầu:</label>
+        <input type="text" name="KMDAU" id="form-kmdau-new" class="form-control" oninput="tinhKm_new()">
+      </div>
+      <div class="col-md-2">
+        <label>Km Kết Thúc:</label>
+        <input type="text" name="KMCUOI" id="form-kmcuoi-new" class="form-control" oninput="tinhKm_new()">
+      </div>
+      <div class="col-md-2">
+        <label>Số KM:</label>
+        <input type="text" id="form-sokm-new" class="form-control" readonly disabled>
+        <input type="hidden" name="SOKM" id="form-sokm-new-hidden">
+      </div>
+      <div class="col-md-2">
+        <label>Số Nhiên Liệu:</label>
+        <input type="text" id="form-sonhienlieu-new" class="form-control" readonly disabled>
+        <input type="hidden" name="SONHIENLIEU" id="form-sonhienlieu-new-hidden">
+      </div>
+    </div>
+    <div class="mt-3 text-end">
+      <button type="submit" class="btn btn-success">Lưu</button>
+      <button type="button" id="btn-huy" class="btn btn-secondary">Hủy</button>
+    </div>
+  </form>
+</div>
+<!-- Form Cập nhật lệnh điều xe - Ban đầu sẽ bị ẩn-->
+{% for dx in danhsach %}
+  <form id="update-form" class="sticky-top update-form hidden" method="post" action="{% url 'quanlyxangxe:capnhat_dieuxe' %}">
+    {% csrf_token %}
+    <input type="hidden" name="id" id="form-id">
+    <input type="hidden" name="action" value="save">
+    <div class="row g-3">
+      <div class="col-md-2">
+        <label class="form-label">Số lệnh</label>
+        <input type="text" class="form-control"  id="form-so" readonly disabled>
+        <input type="hidden" name="soconglenh" id="form-so-hidden">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Ngày Lập</label>
+        <input type="date" class="form-control" name="ngay" id="form-ngay">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Công Việc</label>
+        <input type="text" class="form-control" name="congviec" id="form-congviec">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Nơi công tác</label>
+        <input type="text" class="form-control" name="noiden" id="form-noiden">
+      </div>
+      <div class="row">
+        <div class="col-md-3">
+          <label>Xe:</label>
+          <select name="ID_XE" class="form-select" id="form-xe" required>
+              {% for xe in ds_xe %}
+                <option value="{{ xe.ID }}"  {% if dx.ID_XE.ID == xe.ID %}selected{% endif %}>{{ xe.SODK }} - {{ xe.ID_NV.HOTEN }}</option>
+              {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label>Phòng:</label>
+            <select name="ID_PHONG" id="phongban-update" class="form-select" required>
+              {% for phong in ds_phong %}
+                <option value="{{ phong.ID }}"
+                        data-tenphongupdate="{{ phong.TENDV }}"
+                        {% if dx.ID_PHONG.ID == phong.ID %}selected{% endif %}>
+              {{ phong.TENDV }}
+              </option>
+              {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3" >
+          <label>Lãnh Đạo:</label>
+          <select name="ID_NV" id="nhanvien-update" class="form-select" required disabled>
+            {% for nv in ds_nv %}
+              <option value="{{ nv.ID }}" data-phongbanupdate="{{ nv.ID_PHONG.ID }}" {% if dx.ID_NV.ID == nv.ID %}selected{% endif %}>{{ nv.HOTEN }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Ngày Đi</label>
+        <input type="date" class="form-control" name="tungay" id="form-tungay">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Ngày Về</label>
+        <input type="date" class="form-control" name="denngay" id="form-denngay">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">KM Bắt Đầu</label>
+        <input type="text" class="form-control" name="kmdau" id="form-kmdau" oninput="tinhKm()">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">KM Kết Thúc</label>
+        <input type="text" class="form-control" name="kmcuoi" id="form-kmcuoi" oninput="tinhKm()">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Số KM</label>
+        <input type="text" class="form-control" id="form-sokm" readonly disabled>
+        <input type="hidden" name="sokm" id="form-sokm-update-hidden">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Số Nhiên Liệu</label>
+        <input type="text" class="form-control" id="form-sonhienlieu" readonly disabled>
+        <input type="hidden" name="sonhienlieu" id="form-sonhienlieu-update-hidden">
+      </div>
+      <div class="mt-3 text-end">
+        <button class="btn btn-success">Lưu</button>
+        <button type="button" class="btn btn-secondary" onclick="cancelUpdate()">Hủy</button>
+      </div>
+    </div>
+  </form>
+{% endfor %}
+<!--Danh sách dữ liệu-->
+<br/>
+<table class="table table-bordered table-hover bg-white shadow-sm">
+  <thead class="table-light">
+    <tr>
+      <th>STT</th>
+      <th>Ngày</th>
+      <th>Số lệnh</th>
+      <th>Phòng Đề Nghị Xe</th>
+      <th>Lãnh Đạo</th>
+      <th>Nơi đến</th>
+      <th>Số KM</th>
+      <th>Hành động</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for dx in danhsach %}
+      <tr id="row-{{ dx.id }}">
+        <td>{{ forloop.counter }}</td>
+        <td>{{ dx.NGAY|date:"d/m/Y" }}</td>
+        <td>{{ dx.SO }}</td>
+        <td>{{ dx.ID_PHONG.TENDV }}</td>
+        <td>{{ dx.ID_NV.HOTEN }}</td>
+        <td>{{ dx.NOIDEN }}</td>
+        <td>{{ dx.SOKM }}</td>
+        <td>
+          <button
+            type="button"
+            class="btn btn-sm btn-warning"
+            onclick="editDieuXe(this)"
+            data-id="{{ dx.ID }}"
+            data-so="{{ dx.SO }}"
+            data-ngay="{{ dx.NGAY|date:'Y-m-d' }}"
+            data-xe="{{ dx.ID_XE.ID }}"
+            data-phong="{{ dx.ID_PHONG.ID }}"
+            data-lanhdao="{{ dx.ID_NV.ID }}"
+            data-congviec="{{ dx.CONGVIEC }}"
+            data-noiden="{{ dx.NOIDEN }}"
+            data-tungay="{{ dx.NGAYDI|date:'Y-m-d' }}"
+            data-denngay="{{ dx.NGAYDEN|date:'Y-m-d' }}"
+            data-kmdau="{{ dx.DAU }}"
+            data-kmcuoi="{{ dx.DUOI }}"
+            data-sokm="{{ dx.SOKM }}"
+            data-sonhienlieu="{{ dx.NHIENLIEU }}">
+            Cập nhật
+          </button>
+          <form method="POST" action="{% url 'quanlyxangxe:capnhat_dieuxe' %}" style="display:inline;">
+            {% csrf_token %}
+            <input type="hidden" name="id" value="{{ dx.ID }}">
+            <button class="btn btn-sm btn-danger" type="submit" name="action" value="delete" onclick="return confirm('Xóa lệnh này?')">Xóa</button>
+          </form>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7" class="text-center text-muted">Không có dữ liệu</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<!--Scrip chạy modal thêm mới lệnh điều xe-->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!--Scrip ẩn/hiện Form thêm mới lệnh điều xe-->
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const btnThemMoi = document.getElementById("btn-them-moi");
+    const formThemMoi = document.getElementById("form-them-moi");
+    const btnHuy = document.getElementById("btn-huy");
+
+    btnThemMoi.addEventListener("click", function () {
+      formThemMoi.style.display = "block";
+      btnThemMoi.style.display = "none";
+    });
+
+    btnHuy.addEventListener("click", function () {
+      formThemMoi.style.display = "none";
+      btnThemMoi.style.display = "inline-block";
+    });
+  });
+</script>
+<!--Scrip ẩn/hiện Form cập nhật lệnh điều xe-->
+<script>
+  function editDieuXe(button) {
+    const form = document.getElementById("update-form");
+
+    document.getElementById("form-id").value = button.dataset.id || '';
+    document.getElementById("form-so").value = button.dataset.so || '';
+    document.getElementById("form-so-hidden").value = button.dataset.so || '';
+    document.getElementById("form-ngay").value = button.dataset.ngay || '';
+    document.getElementById("form-xe").value = button.dataset.xe || '';
+    document.getElementById("phongban-update").value = button.dataset.phong || '';
+    document.getElementById("nhanvien-update").value = button.dataset.lanhdao || '';
+    document.getElementById("form-congviec").value = button.dataset.congviec || '';
+    document.getElementById("form-noiden").value = button.dataset.noiden || '';
+    document.getElementById("form-tungay").value = button.dataset.tungay || '';
+    document.getElementById("form-denngay").value = button.dataset.denngay || '';
+    document.getElementById("form-kmdau").value = button.dataset.kmdau || '';
+    document.getElementById("form-kmcuoi").value = button.dataset.kmcuoi || '';
+    document.getElementById("form-sokm").value = button.dataset.sokm || '';
+    document.getElementById("form-sokm-update-hidden").value = button.dataset.sokm || '';
+    document.getElementById("form-sonhienlieu").value = button.dataset.sonhienlieu || '';
+    document.getElementById("form-sonhienlieu-update-hidden").value = button.dataset.sonhienlieu || '';
+
+    form.classList.remove("hidden");
+    form.classList.add("show");
+
+    form.scrollIntoView({ behavior: "smooth" });
+
+    setTimeout(() => {
+      form.querySelector("input:not([type=hidden])")?.focus();
+    }, 300);
+  }
+  function cancelUpdate() {
+    const form = document.getElementById("update-form");
+    form.reset(); // nếu form là <form id="update-form">
+    form.classList.remove("show");
+    form.classList.add("hidden");
+    // 🔁 Tải lại trang sau khi cập nhật danh sách
+        setTimeout(() => {
+          location.reload();
+        },); // Delay nhẹ cho người dùng thấy cập nhật
+  }
+  </script>
+<!--Scrip tính số km và số nhiên liệu trong form Thêm mới-->
+<script>
+function tinhKm_new() {
+  const dau = parseFloat(document.getElementById('form-kmdau-new').value) || 0;
+  const cuoi = parseFloat(document.getElementById('form-kmcuoi-new').value) || 0;
+
+  const sokm = cuoi - dau;
+  if (sokm >= 0) {
+    document.getElementById('form-sokm-new').value = sokm;
+    document.getElementById('form-sonhienlieu-new').value = (sokm * 0.22).toFixed(0);
+    document.getElementById('form-sokm-new-hidden').value = sokm;
+    document.getElementById('form-sonhienlieu-new-hidden').value = (sokm * 0.22).toFixed(0);
+  } else {
+    document.getElementById('form-sokm-new').value = '0';
+    document.getElementById('form-sonhienlieu-new').value = '0';
+    document.getElementById('form-sokm-new-hidden').value = '0';
+    document.getElementById('form-sonhienlieu-new-hidden').value = '0';
+  }
+
+}
+</script>
+<!--Scrip tính số km và số nhiên liệu trong form Cập nhật-->
+<script>
+function tinhKm() {
+  const dau = parseFloat(document.getElementById('form-kmdau').value) || 0;
+  const cuoi = parseFloat(document.getElementById('form-kmcuoi').value) || 0;
+
+  const sokm = cuoi - dau;
+  if (sokm >= 0) {
+    document.getElementById('form-sokm').value = sokm;
+    document.getElementById('form-sonhienlieu').value = (sokm * 0.22).toFixed(0);
+    document.getElementById('form-sokm-update-hidden').value = sokm;
+    document.getElementById('form-sonhienlieu-update-hidden').value = (sokm * 0.22).toFixed(0);
+  } else {
+    document.getElementById('form-sokm').value = '0';
+    document.getElementById('form-sonhienlieu').value = '0';
+    document.getElementById('form-sokm-update-hidden').value = '0';
+    document.getElementById('form-sonhienlieu-update-hidden').value = '0';
+  }
+}
+</script>
+<!--Scrip hiện thị lãnh đạo khi chọn phòng ban là BHXH Tỉnh Long An trong form Thêm mới-->
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const phongbanSelect = document.getElementById('phongban');
+    const nhanvienSelect = document.getElementById('nhanvien');
+
+    const allNhanvienOptions = Array.from(nhanvienSelect.options).slice(1); // Bỏ option đầu tiên
+
+    phongbanSelect.addEventListener('change', function () {
+      const selectedPhongban = phongbanSelect.options[phongbanSelect.selectedIndex];
+      const idPhongBan = selectedPhongban.value;
+
+      // Chỉ hiển thị nhân viên phòng ban 20
+      if (idPhongBan === '20') {
+        nhanvienSelect.disabled = false;
+
+        // Ẩn tất cả, chỉ hiển thị nhân viên phòng 20
+        nhanvienSelect.innerHTML = '<option value="">-- Chọn lãnh đạo--</option>';
+        allNhanvienOptions.forEach(opt => {
+          if (opt.dataset.phongban === '20') {
+            nhanvienSelect.appendChild(opt);
+          }
+        });
+      } else {
+        nhanvienSelect.disabled = true;
+        nhanvienSelect.innerHTML = '<option value=""></option>';
+      }
+    });
+  });
+</script>
+<!--Scrip hiện thị lãnh đạo khi chọn phòng ban là BHXH Tỉnh Long An trong form Cập nhật-->
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const phongbanSelect = document.getElementById('phongban-update');
+    const nhanvienSelect = document.getElementById('nhanvien-update');
+
+    // Clone tất cả option nhân viên để lọc sau
+    const allNhanvienOptions = Array.from(nhanvienSelect.options).map(opt => opt.cloneNode(true));
+
+    function filterNhanVienByPhong(idPhongBan) {
+      nhanvienSelect.innerHTML = '<option value=""></option>';
+
+      allNhanvienOptions.forEach(opt => {
+        if (opt.dataset.phongbanupdate === idPhongBan) {
+          nhanvienSelect.appendChild(opt.cloneNode(true));
+        }
+      });
+
+      nhanvienSelect.disabled = false;
+    }
+
+    phongbanSelect.addEventListener('change', function () {
+      const idPhongBan = phongbanSelect.value;
+
+      if (idPhongBan === '20') {
+        filterNhanVienByPhong('20');
+      } else {
+        nhanvienSelect.innerHTML = '<option value=""></option>';
+        nhanvienSelect.disabled = true;
+      }
+    });
+
+    // Khi form vừa load: xử lý hiển thị lãnh đạo theo phòng ban sẵn có
+    const idPhongBanInitial = phongbanSelect.value;
+    if (idPhongBanInitial === '20') {
+      filterNhanVienByPhong('20');
+      nhanvienSelect.disabled = true;
+    } else {
+      nhanvienSelect.innerHTML = '<option value=""></option>';
+      nhanvienSelect.disabled = true;
+    }
+  });
+</script>
+<!--Script tạo tháng hiện thị theo tháng 1,2,3-->
+<script>
+  flatpickr("#monthPicker", {
+    plugins: [
+      new monthSelectPlugin({
+        shorthand: false, // hiển thị tháng đầy đủ (không viết tắt)
+        dateFormat: "m/Y", // giá trị thật để gửi đi (ví dụ: 05/2025)
+        altFormat: "m/Y"   // định dạng hiển thị (ví dụ: 05/2025)
+      })
+    ],
+    locale: {
+      months: {
+        shorthand: ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'],
+        longhand:  ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12']
+      }
+    }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,252 @@
+{% extends "quanlyxangxe/base_baocao_xangxe.html" %}
+{% block title %}Bảng Kê Nhiên Liệu{% endblock %}
+
+{% block baocao_content %}
+<style>
+    .tieude {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 2px;
+    }
+    .title {
+      margin-top: 10px;
+      text-align: center;
+      font-weight: bold;
+      font-size: 24px;
+      margin-bottom: 5px;
+    }
+    .title-small {
+      text-align: center;
+      font-size: 18px;
+      margin-bottom: 2px;
+    }
+    .section {
+      font-size: 18px;
+      margin: 2px 0;
+    }
+    .section-right {
+      text-align: right;
+      font-size: 18px;
+      margin: 2px 0;
+    }
+    .sign {
+      margin-top: 2px;
+    }
+    .flex-sign {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 2px;
+    }
+    .td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      white-space: normal; /* Cho phép xuống dòng */
+      word-wrap: break-word; /* Xuống dòng khi quá dài */
+      word-break: break-all; /* Đảm bảo xuống dòng trong mọi trường hợp */
+      max-width: 200px; /* Giới hạn chiều rộng để dễ xuống dòng */
+    }
+
+</style>
+<!-- Thông báo lỗi nếu không chọn tài xế -->
+<div id="error-message" class="text-danger mt-1" style="display: none;">Vui lòng chọn Xe - Tài Xế.</div>
+<div id="error-month" class="text-danger mt-1" style="display: none;">Vui lòng chọn Tháng kê khai.</div>
+
+<form method="get" class="row g-2" onsubmit="return validateForm(event)">
+  <div class="col-md-3">
+    <label>Tháng:</label>
+    <input type="month" id="monthPicker" name="month" class="form-control" placeholder="Chọn tháng báo cáo" value="{{ request.GET.month|default:month }}">
+  </div>
+  <div class="col-md-3">
+    <label>Tài xế:</label>
+    <select name="id_taixe" id="select-taixe" class="form-select" >
+      <option >Chọn Xe - Tài Xế</option>
+       {% for xe in ds_xe %}
+          <option value="{{ xe.ID_NV.ID }}">
+            {{ xe.SODK }} - {{ xe.ID_NV.HOTEN }}
+          </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2 d-flex align-items-end">
+    <button type="submit" class="btn btn-primary">📄 Xem bảng kê</button>
+  </div>
+</form>
+<br>
+<div class="col-md-2 d-flex align-items-end">
+  <button class="btn btn-success" onclick="inBangKe()">🖨️ In bảng kê</button>
+</div>
+<br>
+<div id="bangke-content" class="p-4 bg-white shadow rounded">
+  <div class="tieude">BẢO HIỂM XÃ HỘI TỈNH LONG AN</div>
+  <div>&emsp;&emsp;&emsp;&emsp;<u>VĂN PHÒNG</u></div>
+  <div class="title"><strong>BẢNG KÊ CẤP NHIÊN LIỆU THÁNG {{ thang }}/{{ nam }}</strong></div>
+  <div class="title-small"><strong>Lái xe: {{ driver.HOTEN }}, Xe: {{ xe.SODK }}</strong></div>
+  <table class="table table-bordered table-sm">
+    <thead class="table-light">
+      <tr>
+        <th>STT</th><th>Ngày Công Tác</th><th>Lộ trình</th><th>Số km</th><th>Số lít</th><th>Người dùng xe</th><th>Ngày Thứ</th><th>Số phiếu xăng</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for dx in danhsach %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td>{{ dx.NGAY|date:"d/m/Y" }}</td>
+          <td>{{ dx.NOIDEN }}</td>
+          <td>{{ dx.SOKM }}</td>
+          <td>{{ dx.NHIENLIEU }}</td>
+          <td>
+            {% if dx.ID_NV.HOTEN %}
+              {% if dx.ID_NV.HOTEN == "Trần Sơn" %}
+                Giám Đốc {{ dx.ID_NV.HOTEN }}
+              {% else %}
+                Phó GĐ {{ dx.ID_NV.HOTEN }}
+              {% endif %}
+            {% else %}
+                {{ dx.ID_PHONG.TENDV }}
+            {% endif %}
+          </td>
+          <td>Thứ {{ dx.NGAY|date:"w"|add:1 }}</td>
+          <td>{{ dx.SO }}</td>
+        </tr>
+      {% endfor %}
+      <tr class="table-warning">
+        <td colspan="3" class ="text-center"><strong>Tổng</strong></td>
+        <td><strong>{{ tong_km }}</strong></td>
+        <td><strong>{{ tong_nhienlieu }}</strong></td>
+        <td colspan="4"></td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="section">Kèm theo {{ so_phieu }} phiếu = {{ tong_nhienlieu }} lít</div>
+  <p class="text-end mt-1">Long An, ngày {{ ngay_cuoi_thang }} tháng {{ thang }} năm {{ nam }}</p>
+
+  <div class="sign flex-sign">
+      <div><br>&emsp;&emsp;&emsp;&emsp;NGƯỜI NHẬN</div>
+      <div>
+        KT.CHÁNH VĂN PHÒNG&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;
+        <br>&nbsp;&nbsp;P.CHÁNH VĂN PHÒNG
+      </div>
+  </div>
+  <br><br><br><br>
+  <div class="sign flex-sign" >
+      <div><strong><span>&emsp;&emsp;&emsp;Nguyễn Hoàng Tuấn</span></strong></div>
+      <div><strong>Phạm Sương Thanh&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;</strong></div>
+  </div>
+</div>
+
+<!--Bootstrap 5 xuất hiện thị tháng -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/plugins/monthSelect/index.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/plugins/monthSelect/style.css">
+
+<!--Script in bảng kê-->
+<script>
+function inBangKe() {
+  const content = document.getElementById("bangke-content").innerHTML;
+  const printWindow = window.open('', '', 'width=1200,height=800');
+  printWindow.document.write(`
+    <html>
+      <head>
+        <title>Bảng kê cấp nhiên liệu</title>
+        <style>
+          body { font-family: "Times New Roman", serif; font-size: 14px; padding: 20px; }
+          table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+          th, td { border: 1px solid black; padding: 6px; text-align: center; }
+          th { background-color: #f0f0f0; }
+          h4, p { text-align: center; }
+          .col {text-align: center;}
+          .text-end { text-align: right; margin-top: 20px; }
+          .row { display: flex; justify-content: space-around; margin-top: 50px; }
+          .title {
+            margin-top: 10px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 24px;
+            margin-bottom: 5px;
+          }
+          .title-small {
+            text-align: center;
+            font-size: 18px;
+            margin-bottom: 2px;
+          }
+          .section {
+            font-size: 18px;
+            margin: 2px 0;
+          }
+          .section-right {
+            text-align: right;
+            font-size: 18px;
+            margin: 2px 0;
+          }
+          .sign {
+            margin-top: 2px;
+          }
+          .flex-sign {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 2px;
+          }
+        </style>
+      </head>
+      <body onload="window.print(); window.close();">
+        ${content}
+      </body>
+    </html>
+  `);
+  printWindow.document.close();
+}
+</script>
+
+<!--Script tạo tháng hiện thị theo tháng 1,2,3-->
+<script>
+  flatpickr("#monthPicker", {
+    plugins: [
+      new monthSelectPlugin({
+        shorthand: false, // hiển thị tháng đầy đủ (không viết tắt)
+        dateFormat: "m/Y", // giá trị thật để gửi đi (ví dụ: 05/2025)
+        altFormat: "m/Y"   // định dạng hiển thị (ví dụ: 05/2025)
+      })
+    ],
+    locale: {
+      months: {
+        shorthand: ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'],
+        longhand:  ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12']
+      }
+    }
+  });
+</script>
+
+<!--Script xuất thông báo chọn tài xế không được để trống-->
+<script>
+function validateForm() {
+    const selectTaiXe = document.getElementById("select-taixe");
+    const monthInput = document.getElementById("monthPicker");
+    const errorMessage = document.getElementById("error-message");
+    const monthError = document.getElementById("error-month");
+
+    let isValid = true;
+
+    // Kiểm tra tài xế
+    if (selectTaiXe.value === "" || isNaN(selectTaiXe.value)) {
+        errorMessage.style.display = "block";
+        isValid = false;
+    } else {
+        errorMessage.style.display = "none";
+    }
+
+    // Kiểm tra tháng
+    if (monthInput.value === "") {
+        monthError.style.display = "block";
+        isValid = false;
+    } else {
+        monthError.style.display = "none";
+    }
+
+    return isValid;
+}
+</script>
+
+
+{% endblock %}

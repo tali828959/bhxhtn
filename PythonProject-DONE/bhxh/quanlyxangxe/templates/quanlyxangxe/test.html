@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    tr {
+      cursor: pointer;
+    }
+
+    tr:hover {
+      background-color: #f1f1f1;
+    }
+
+    .selected {
+      background-color: #b3d7ff !important;
+    }
+
+    td, th {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+
+<table id="myTable">
+  <thead>
+    <tr>
+      <th>Tên</th>
+      <th>Tuổi</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>Nguyễn Văn A</td><td>30</td></tr>
+    <tr><td>Trần Thị B</td><td>25</td></tr>
+    <tr><td>Phạm Văn C</td><td>28</td></tr>
+  </tbody>
+</table>
+
+<script>
+  const rows = document.querySelectorAll("#myTable tbody tr");
+  rows.forEach(row => {
+    row.addEventListener("click", () => {
+      rows.forEach(r => r.classList.remove("selected")); // Bỏ tô màu các dòng khác
+      row.classList.add("selected"); // Tô màu dòng đang chọn
+    });
+  });
+</script>
+
+</body>
+</html>

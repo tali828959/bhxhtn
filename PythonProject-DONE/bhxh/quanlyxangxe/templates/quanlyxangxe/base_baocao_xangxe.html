@@ -1,0 +1,43 @@
+{% extends "quanlyxangxe/base_xangxe.html" %}
+{% block title %}📊 Báo cáo - Thống kê{% endblock %}
+
+{% block content %}
+
+<div class="row">
+  <!-- MENU DỌC TRONG MENU NGANG -->
+  <div class="col-md-3">
+    <div class="list-group">
+      <a href="{% url 'quanlyxangxe:baocao_lenhdieuxe' %}" class="list-group-item list-group-item-action {% if request.path == '/baocao/in-lenh/' %}active{% endif %}">
+        📄 In lệnh điều xe
+      </a>
+      <a href="{% url 'quanlyxangxe:baocao_phieucapxang' %}" class="list-group-item list-group-item-action {% if request.path == '/baocao/in-xang/' %}active{% endif %}">
+        ⛽ In phiếu cấp xăng
+      </a>
+      <a href="{% url 'quanlyxangxe:baocao_bangke' %}"  class="list-group-item list-group-item-action {% if request.path == '/baocao/theo-taixe/' %}active{% endif %}">
+        👤 Bảng kê theo tài xế
+      </a>
+      <a href="#"  class="list-group-item list-group-item-action {% if request.path == '/baocao/tamung-thang/' %}active{% endif %}">
+        🗎 Phiếu Xăng Dầu - Đi Ngân Hàng
+      </a>
+      <a href="#"  class="list-group-item list-group-item-action {% if request.path == '/baocao/tamung-thang/' %}active{% endif %}">
+        🗎 Đăng ký xe VP - theo GM
+      </a>
+      <a href="#"  class="list-group-item list-group-item-action {% if request.path == '/baocao/tamung-thang/' %}active{% endif %}">
+        🗎 Bảng kê nhiên liệu
+      </a>
+    </div>
+  </div>
+
+  <!-- NỘI DUNG BÊN PHẢI -->
+  <div class="col-md-9">
+    {% block baocao_content %}
+    <div class="card card-body shadow-sm">
+      <p>Chọn chức năng bên trái để thực hiện nhiệm vụ chi tiết.</p>
+
+      </div>
+    {% endblock %}
+  </div>
+</div>
+
+
+{% endblock %}

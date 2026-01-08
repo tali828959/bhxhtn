@@ -1,0 +1,677 @@
+{% extends "quanlyxangxe/base_xangxe.html" %}
+{% block title %}Danh sách tạm ứng xăng{% endblock %}
+
+{% block content %}
+<style>
+  .custom-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .custom-table th, .custom-table td {
+    border: 1px solid #dee2e6;
+    padding: 8px;
+  }
+
+  .custom-table tr.selected-row {
+    background-color: #b3d7ff;
+  }
+  .custom-table tr:hover {
+    background-color: #f1f1f1;
+  }
+  .custom-table tr {
+    transition: background-color 0.2s ease;
+  }
+  .update-form {
+    display: none;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    border: 1px solid #ccc;
+    padding: 20px;
+    margin-top: 30px;
+    border-radius: 10px;
+    background: #f9f9f9;
+  }
+
+  .update-form.show {
+    display: block;
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .hidden {
+    display: none;
+  }
+</style>
+
+<h4 class="mb-3 text-success">⛽ Tra Cứu Tạm Ứng Xăng Theo Tháng: </h4>
+<!--Form lọc giá trị-->
+<form method="GET" class="row g-2 mb-4">
+  <div class="col-md-3">
+    <label>Chọn tháng tra cứu:</label>
+<!--    <input type="month" name="thang_nam" value="{{ request.GET.thang_nam|default:thang_nam }}" class="form-control">-->
+    <input type="month" id="monthPicker" name="thang_nam" class="form-control"  value="{{ request.GET.thang_nam|default:thang_nam }}">
+  </div>
+  <div class="col-md-3 d-flex align-items-end">
+    <button type="submit" class="btn btn-primary w-100">Lọc</button>
+  </div>
+</form>
+
+<!--Form chỉnh sửa-->
+<!--<form method="post" action="{% url 'quanlyxangxe:capnhat_tamung' %}">-->
+<!--  {% csrf_token %}-->
+<!--  <input type="hidden" id="form-id" name="id">-->
+<!--  <div class="row">-->
+<!--    <div class="col-md-3">-->
+<!--      <label>Ngày Lập:</label>-->
+<!--      <input type="date" name="ngay" id="form-ngay" class="form-control" readonly>-->
+<!--    </div>-->
+<!--    <div class="col-md-3">-->
+<!--      <label>Số Công Lệnh:</label>-->
+<!--      <input type="text" name="soconglenh" id="form-soconglenh" class="form-control" readonly>-->
+<!--    </div>-->
+<!--    <input type="hidden" id="form-idxe" name="idxe">-->
+<!--    <div class="col-md-3">-->
+<!--      <label>Tài Xế - Xe:</label>-->
+<!--      <input type="text" name="taixe" id="form-taixe" class="form-control" readonly>-->
+<!--    </div>-->
+<!--    <div class="col-md-3">-->
+<!--      <label>Số Nhiên Liệu Ứng:</label>-->
+<!--      <input type="text" name="sonhienlieu" id="form-sonhienlieu" class="form-control">-->
+<!--    </div>-->
+<!--  </div>-->
+<!--  <br/>-->
+<!--  <div class="d-flex justify-content-between mb-3">-->
+<!--    <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#modalThemMoi">+ Tạm Ứng Nhiên Liệu</button>-->
+<!--    <button type="submit" class="btn btn-success" name="action" value="save">💾 Lưu thay đổi</button>-->
+<!--    <button type="submit"  class="btn btn-danger" onclick="return confirm('Bạn có chắc muốn xóa các dòng đã chọn?')" name="action" value="delete">🗑️ Xóa dòng đã chọn</button>-->
+<!--    <div class="col-md-2">-->
+<!--          <button type="button" class="btn btn-success" onclick="printPreview()">🖨️ In Phiếu Cấp Xăng</button>-->
+<!--    </div>-->
+<!--    <div class="col-md-2">-->
+<!--          <button type="button" class="btn btn-success" onclick="printPreviewdau()">🖨️ In Phiếu Cấp Dầu</button>-->
+<!--    </div>-->
+<!--  </div>-->
+<!--</form>-->
+<div class="row">
+  <div class="col-md-2">
+    <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#modalThemMoi">+ Tạm Ứng Nhiên Liệu</button>
+  </div>
+  <div class="col-md-2">
+    <button type="button" class="btn btn-success" onclick="printPreview()">🖨️ In Phiếu Cấp Xăng</button>
+  </div>
+  <div class="col-md-2">
+    <button type="button" class="btn btn-success" onclick="printPreviewdau()">🖨️ In Phiếu Cấp Dầu</button>
+  </div>
+</div>
+<!-- Form Cập nhật lệnh điều xe - Ban đầu sẽ bị ẩn-->
+  <form id="update-form" class="sticky-top update-form hidden" method="post" action="{% url 'quanlyxangxe:capnhat_tamung' %}">
+    {% csrf_token %}
+    <input type="hidden" name="id" id="form-idupdate">
+    <input type="hidden" name="action" value="save">
+    <div class="row g-3">
+      <div class="col-md-2">
+        <label class="form-label">Số công lệnh</label>
+        <input type="text" class="form-control"  id="form-soupdate" readonly disabled>
+        <input type="hidden" name="soconglenh" id="form-so-hidden">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Ngày Lập</label>
+        <input type="date" class="form-control" name="ngay" id="form-ngayupdate" readonly>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Tài Xế - Xe:</label>
+        <input type="text" name="taixe" id="form-taixeupdate" class="form-control" readonly>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Số Nhiên Liệu</label>
+        <input type="text" class="form-control" id="form-sonhienlieu-update" >
+        <input type="hidden" name="sonhienlieu" id="form-sonhienlieu-update-hidden">
+      </div>
+      <div class="mt-3 text-end">
+        <button class="btn btn-success">Lưu</button>
+        <button type="button" class="btn btn-secondary" onclick="cancelUpdate()">Hủy</button>
+      </div>
+    </div>
+  </form>
+
+
+<!-- Khu vực mẫu in tạm ứng xăng -->
+<div id="print-area" style="display: none;">
+  <input type="hidden" id="form-id-hidden" name="id">
+    <div class="phieu-container" >
+      {% for i in "123" %}
+      <div class="phieu-capxang" >
+        BHXH TỈNH LONG AN<br>
+        <div class="title">
+          PHIẾU CẤP XĂNG DẦU<br>
+          {% if i == "1" %}(Liên 1: Lưu)
+          {% elif i == "2" %}(Liên 2: Giao lái xe)
+          {% elif i == "3" %}(Liên 3: Giao cửa hàng xăng dầu)
+          {% endif %}
+          <br>Số: <span id="form-soconglenh-print-{{ i }}"></span>/BHXH-VP
+        </div>
+        <div class="section">- Địa điểm nhận: Công ty Xăng dầu Long An</div>
+        <div class="section">- Xe số: <span id="form-sodangkiem-print-{{ i }}"></span></div>
+        <div class="section">- Lái xe: <span id="form-taixe-print-{{ i }}"></span></div>
+        <div class="section">- Số lượng xăng A95 được cấp: <span id="form-sonhienlieu-print-{{ i }}"></span> Lít</div>
+        <div class="section">Bằng chữ: <span id="form-bangchu-print-{{ i }}"></span> Lít</div>
+        <div class="sign flex-sign">
+          <div style="text-align: center;"><br><br><br>NGƯỜI NHẬN</div>
+          <div style="text-align: center;"><span id="form-ngay-print-{{ i }}"></span>
+            <br>TL. GIÁM ĐỐC
+            <br>KT.CHÁNH VĂN PHÒNG
+            <br>P.CHÁNH VĂN PHÒNG</div>
+        </div>
+        <br>
+        <br>
+        <br>
+        <div class="sign flex-sign" >
+          <div style="text-align: center;"><br><strong><span id="form-taixekyten-print-{{ i }}"></span></strong></div>
+          <div style="text-align: center;"><br><strong>Phạm Sương Thanh</strong></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+</div>
+
+<!-- Khu vực mẫu in tạm ứng dầu -->
+<div id="print-area-dau" style="display: none;">
+  <input type="hidden" id="form-id-hidden-dau" name="id">
+    <div class="phieu-container" >
+      {% for i in "123" %}
+      <div class="phieu-capxang" >
+        BHXH TỈNH LONG AN<br>
+        <div class="title">
+          PHIẾU CẤP XĂNG DẦU<br>
+          {% if i == "1" %}(Liên 1: Lưu)
+          {% elif i == "2" %}(Liên 2: Giao lái xe)
+          {% elif i == "3" %}(Liên 3: Giao cửa hàng xăng dầu)
+          {% endif %}
+          <br>Số: <span id="form-soconglenh-print-dau-{{ i }}"></span>/BHXH-VP
+        </div>
+        <div class="section">- Địa điểm nhận: Công ty Xăng dầu Long An</div>
+        <div class="section">- Xe số: <span id="form-sodangkiem-print-dau-{{ i }}"></span></div>
+        <div class="section">- Lái xe: <span id="form-taixe-print-dau-{{ i }}"></span></div>
+        <div class="section">- Số lượng dầu DO 0.001S-V được cấp: <span id="form-sonhienlieu-print-dau-{{ i }}"></span> Lít</div>
+        <div class="section">Bằng chữ: <span id="form-bangchu-print-dau-{{ i }}"></span> Lít</div>
+        <div class="sign flex-sign">
+          <div style="text-align: center;"><br><br><br>NGƯỜI NHẬN</div>
+          <div style="text-align: center;"><span id="form-ngay-print-dau-{{ i }}"></span>
+            <br>TL. GIÁM ĐỐC
+            <br>KT.CHÁNH VĂN PHÒNG
+            <br>P.CHÁNH VĂN PHÒNG</div>
+        </div>
+        <br>
+        <br>
+        <br>
+        <div class="sign flex-sign" >
+          <div style="text-align: center;"><br><strong><span id="form-taixekyten-print-dau-{{ i }}"></span></strong></div>
+          <div style="text-align: center;"><br><strong>Phạm Sương Thanh</strong></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+</div>
+
+<!--Danh sách thông tin tạm ứng xăng dầu class="table table-bordered table-hover bg-white shadow-sm" -->
+<table id="myTable" class="custom-table">
+  <thead class="table-light">
+    <tr>
+      <th>STT</th>
+      <th>Ngày Lập</th>
+      <th>Số Công Lệnh</th>
+      <th>Số Nhiên Liệu</th>
+      <th>Tài Xế</th>
+      <th>Loại nhiên liệu</th>
+      <th>Hành động</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% if tamung_list %}
+    {% for dx in tamung_list %}
+      <tr onclick="chonDong(this)"
+        data-id="{{ dx.ID }}"
+        data-soconglenh="{{ dx.SO }}"
+        data-ngay="{{ dx.NGAY|date:'Y-m-d' }}"
+        data-sonhienlieu="{{ dx.NHIENLIEU }}"
+        data-idxe="{{ dx.ID_XE.ID }}"
+        data-sodangkiem="{{ dx.ID_XE.SODK }}"
+        data-taixe="{{ dx.ID_XE.ID_NV.HOTEN }}"
+        data-bangchu="{{ dx.BANGCHU }}"
+        data-dauid="{{ dx.ID }}"
+        data-dausoconglenh="{{ dx.SO }}"
+        data-daungay="{{ dx.NGAY|date:'Y-m-d' }}"
+        data-dausonhienlieu="{{ dx.NHIENLIEU }}"
+        data-dauidxe="{{ dx.ID_XE.ID }}"
+        data-dausodangkiem="{{ dx.ID_XE.SODK }}"
+        data-dautaixe="{{ dx.ID_XE.ID_NV.HOTEN }}"
+        data-daubangchu="{{ dx.BANGCHU }}">
+        <td>{{ forloop.counter }}</td>
+        <td>{{ dx.NGAY|date:"d/m/Y" }}</td>
+        <td>{{ dx.SO }}</td>
+        <td>{{ dx.NHIENLIEU }}</td>
+        <td>{{ dx.ID_XE.ID_NV.HOTEN }}</td>
+        <td>
+          {% if dx.ID_XE.ID_NV.HOTEN == "Trương Long Hải" %}
+              Dầu DO 0.001S-V
+          {% else %}
+              Xăng A95
+          {% endif %}
+        </td>
+        <td>
+          <button
+            type="button"
+            class="btn btn-sm btn-warning"
+            onclick="editDieuXe(this)"
+            data-idup="{{ dx.ID }}"
+            data-soupdate="{{ dx.SO }}"
+            data-ngayupdate="{{ dx.NGAY|date:'Y-m-d' }}"
+            data-taixeupdate="{{ dx.ID_XE.ID_NV.HOTEN }}"
+            data-sonhienlieuupdate="{{ dx.NHIENLIEU }}">
+            Cập nhật
+          </button>
+          <form method="POST" action="{% url 'quanlyxangxe:capnhat_dieuxe' %}" style="display:inline;">
+            {% csrf_token %}
+            <input type="hidden" name="id" value="{{ dx.ID }}">
+            <button class="btn btn-sm btn-danger" type="submit" name="action" value="delete" onclick="return confirm('Xóa lệnh này?')">Xóa</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+  {% else %}
+      <tr><td colspan="6" class="text-center text-muted">
+        {% if thang_nam %}
+          Không có dữ liệu cho tháng đã chọn.
+        {% else %}
+          Vui lòng chọn tháng để xem dữ liệu.
+        {% endif %}
+      </td></tr>
+  {% endif %}
+  </tbody>
+</table>
+
+<!-- Modal Tạm ứng Nhiên Liệu -->
+<div class="modal fade" id="modalThemMoi" tabindex="-1" aria-labelledby="modalThemMoiLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form method="post" action="{% url 'quanlyxangxe:them_tamung' %}">
+        {% csrf_token %}
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalThemMoiLabel">Tạm Ứng Xăng</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+        </div>
+        <div class="modal-body row g-3">
+          <div class="col-md-6">
+            <label>Số công lệnh:</label>
+            <input type="text" name="cong_lenh" class="form-control" value="{{ so_max }}" readonly required>
+          </div>
+          <div class="col-md-6">
+            <label>Ngày lập:</label>
+            <input type="date" name="ngay_lap" class="form-control" value="{{ ngaythang_hientai }}" required>
+          </div>
+          <div class="col-md-6">
+            <label>Xe - Tài Xế:</label>
+            <select name="xe_id" class="form-select" required>
+              <option value="">Chọn Xe - Tài Xế</option>
+              {% for xe in ds_xe %}
+                <option value="{{ xe.ID }}">
+                  {{ xe.SODK }} - {{ xe.ID_NV.HOTEN }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label>Nhiên liệu:</label>
+            <input type="text" name="nhien_lieu" class="form-control">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+          <button type="submit" class="btn btn-primary">Lưu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!--Scrip chạy modal Tạm Ứng Nhiên Liệu-->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!--Scrip chọn dòng đưa lên form cập nhật và xóa-->
+<script>
+function chonDong(row) {
+  const table = document.getElementById("myTable");
+    const rows = table.getElementsByTagName("tr");
+
+    for (let i = 0; i < rows.length; i++) {
+      rows[i].classList.remove("selected-row");
+    }
+
+    row.classList.add("selected-row");
+
+<!--  document.getElementById('form-id').value = row.dataset.id;-->
+<!--  document.getElementById('form-soconglenh').value = row.dataset.soconglenh;-->
+<!--  document.getElementById('form-ngay').value = row.dataset.ngay;-->
+<!--  document.getElementById('form-sonhienlieu').value = row.dataset.sonhienlieu;-->
+<!--  document.getElementById('form-taixe').value = row.dataset.taixe;-->
+<!--  document.getElementById('form-idxe').value = row.dataset.idxe;-->
+
+<!--  document.querySelector("button[onclick='printPreview()']").dataset.soconglenh = row.dataset.soconglenh;-->
+<!--  document.querySelector("button[onclick='printPreview()']").dataset.taixe = row.dataset.taixe;-->
+<!--  document.querySelector("button[onclick='printPreview()']").dataset.taixekyten = row.dataset.taixe;-->
+<!--  document.querySelector("button[onclick='printPreview()']").dataset.sonhienlieu = row.dataset.sonhienlieu;-->
+<!--  document.querySelector("button[onclick='printPreview()']").dataset.bangchu = row.dataset.bangchu;-->
+<!--  document.querySelector("button[onclick='printPreview()']").dataset.ngay = row.dataset.ngay;-->
+<!--  document.querySelector("button[onclick='printPreview()']").dataset.sodangkiem = row.dataset.sodangkiem;-->
+
+<!--  document.querySelector("button[onclick='printPreviewdau()']").dataset.dausoconglenh = row.dataset.dausoconglenh;-->
+<!--  document.querySelector("button[onclick='printPreviewdau()']").dataset.dautaixe = row.dataset.dautaixe;-->
+<!--  document.querySelector("button[onclick='printPreviewdau()']").dataset.dautaixekyten = row.dataset.dautaixe;-->
+<!--  document.querySelector("button[onclick='printPreviewdau()']").dataset.dausonhienlieu = row.dataset.dausonhienlieu;-->
+<!--  document.querySelector("button[onclick='printPreviewdau()']").dataset.daubangchu = row.dataset.daubangchu;-->
+<!--  document.querySelector("button[onclick='printPreviewdau()']").dataset.daungay = row.dataset.daungay;-->
+<!--  document.querySelector("button[onclick='printPreviewdau()']").dataset.dausodangkiem = row.dataset.dausodangkiem;-->
+  // Gán dữ liệu vào form
+<!--  document.getElementById('form-id').value = row.dataset.id;-->
+<!--  document.getElementById('form-soconglenh').value = row.dataset.soconglenh;-->
+<!--  document.getElementById('form-ngay').value = row.dataset.ngay;-->
+<!--  document.getElementById('form-sonhienlieu').value = row.dataset.sonhienlieu;-->
+<!--  document.getElementById('form-taixe').value = row.dataset.taixe;-->
+<!--  document.getElementById('form-idxe').value = row.dataset.idxe;-->
+
+  const btnXang = document.querySelector("button[onclick='printPreview()']");
+  btnXang.dataset.soconglenh = row.dataset.soconglenh;
+  btnXang.dataset.taixe = row.dataset.taixe;
+  btnXang.dataset.taixekyten = row.dataset.taixe;
+  btnXang.dataset.sonhienlieu = row.dataset.sonhienlieu;
+  btnXang.dataset.bangchu = row.dataset.bangchu;
+  btnXang.dataset.ngay = row.dataset.ngay;
+  btnXang.dataset.sodangkiem = row.dataset.sodangkiem;
+
+  const btnDau = document.querySelector("button[onclick='printPreviewdau()']");
+  btnDau.dataset.dausoconglenh = row.dataset.dausoconglenh;
+  btnDau.dataset.dautaixe = row.dataset.dautaixe;
+  btnDau.dataset.dautaixekyten = row.dataset.dautaixe;
+  btnDau.dataset.dausonhienlieu = row.dataset.dausonhienlieu;
+  btnDau.dataset.daubangchu = row.dataset.daubangchu;
+  btnDau.dataset.daungay = row.dataset.daungay;
+  btnDau.dataset.dausodangkiem = row.dataset.dausodangkiem;
+
+
+}
+</script>
+
+<!--Script in phiếu ứng xăng-->
+<script>
+function formatDate(dateText) {
+    const [year, month, day] = dateText.split("-");
+    return `ngày ${day} tháng ${month} năm ${year}`;
+}
+function printPreview() {
+
+  const btn = document.querySelector("button[onclick='printPreview()']");
+  const soCongLenh = btn.dataset.soconglenh;
+  const taiXe = btn.dataset.taixe;
+  const taiXeHopLe = "Trương Long Hải";
+  // Kiểm tra tên tài xế
+    if (taiXe === taiXeHopLe) {
+        alert("Tài xế không ứng xăng.");
+        return;
+    }
+  const taiXekyten = btn.dataset.taixekyten;
+  const soNhienLieu = btn.dataset.sonhienlieu;
+  const bangChu = btn.dataset.bangchu;
+  let ngay = btn.dataset.ngay;
+  ngay = formatDate(ngay);
+  const xeSo = btn.dataset.sodangkiem;
+
+  if (!soCongLenh) {
+      alert("Vui lòng chọn phiếu để in.");
+      return;
+  }
+
+  // Lặp qua tất cả các liên (1, 2, 3)
+  for (let i = 1; i <= 3; i++) {
+      document.getElementById("form-soconglenh-print-" + i).innerText = soCongLenh;
+      document.getElementById("form-taixe-print-" + i).innerText = taiXe;
+      document.getElementById("form-taixekyten-print-" + i).innerText = taiXekyten;
+      document.getElementById("form-sonhienlieu-print-" + i).innerText = soNhienLieu;
+      document.getElementById("form-bangchu-print-" + i).innerText = bangChu;
+      document.getElementById("form-ngay-print-" + i).innerText = ngay;
+      document.getElementById("form-sodangkiem-print-" + i).innerText = xeSo;
+  }
+
+  const content = document.getElementById('print-area').innerHTML;
+  const printWindow = window.open('', '', 'width=1200,height=800');
+  printWindow.document.write(`
+    <html>
+    <head>
+      <title>In Phiếu Cấp Xăng</title>
+      <style>
+        @media print {
+          @page { size: A4 landscape; margin: 10mm; }
+          .page-break { page-break-after: always; }
+        }
+
+        body {
+          font-family: "Times New Roman", serif;
+        }
+
+        .phieu-container {
+          display: flex;
+          flex-direction: row;
+          flex-wrap: nowrap;
+          justify-content: space-between;
+          width: 100%;
+          margin-bottom: 20px;
+        }
+
+        .phieu-capxang {
+          width: 32%;
+          border: 1px dashed #000;
+          padding: 10px;
+          box-sizing: border-box;
+          border: none !important;
+          outline: none !important;
+        }
+
+        .title {
+          text-align: center;
+          font-weight: bold;
+          font-size: 14px;
+        }
+
+        .section {
+          font-size: 14px;
+          margin: 3px 0;
+        }
+
+        .sign {
+          margin-top: 10px;
+        }
+
+        .flex-sign {
+          display: flex;
+          justify-content: space-between;
+          margin-top: 10px;
+        }
+      </style>
+    </head>
+    <body onload="window.print(); window.close();">
+      ${content}
+    </body>
+    </html>
+  `);
+  printWindow.document.close();
+}
+</script>
+
+<!--Script in phiếu ứng dầu-->
+<script>
+
+function formatDate(dateText) {
+    if (!dateText) return "";
+    const [year, month, day] = dateText.split("-");
+    return `ngày ${day} tháng ${month} năm ${year}`;
+}
+function printPreviewdau() {
+
+  const btn = document.querySelector("button[onclick='printPreviewdau()']");
+  const soCongLenh = btn.dataset.dausoconglenh;
+  const taiXe = btn.dataset.dautaixe;
+  const taiXeHopLe = "Trương Long Hải";
+  // Kiểm tra tên tài xế
+    if (taiXe !== taiXeHopLe) {
+        alert("Tài xế không ứng dầu.");
+        return;
+    }
+  const taiXekyten = btn.dataset.dautaixekyten;
+  const soNhienLieu = btn.dataset.dausonhienlieu;
+  const bangChu = btn.dataset.daubangchu;
+  let ngay = btn.dataset.daungay;
+  ngay = formatDate(ngay);
+  const xeSo = btn.dataset.dausodangkiem;
+
+  if (!soCongLenh) {
+      alert("Vui lòng chọn phiếu để in.");
+      return;
+  }
+
+  // Lặp qua tất cả các liên (1, 2, 3)
+  for (let i = 1; i <= 3; i++) {
+      document.getElementById("form-soconglenh-print-dau-" + i).innerText = soCongLenh;
+      document.getElementById("form-taixe-print-dau-" + i).innerText = taiXe;
+      document.getElementById("form-taixekyten-print-dau-" + i).innerText = taiXekyten;
+      document.getElementById("form-sonhienlieu-print-dau-" + i).innerText = soNhienLieu;
+      document.getElementById("form-bangchu-print-dau-" + i).innerText = bangChu;
+      document.getElementById("form-ngay-print-dau-" + i).innerText = ngay;
+      document.getElementById("form-sodangkiem-print-dau-" + i).innerText = xeSo;
+  }
+
+  const content = document.getElementById('print-area-dau').innerHTML;
+  const printWindow = window.open('', '', 'width=1200,height=800');
+  printWindow.document.write(`
+    <html>
+    <head>
+      <title>In Phiếu Cấp Dầu</title>
+      <style>
+        @media print {
+          @page { size: A4 landscape; margin: 10mm; }
+          .page-break { page-break-after: always; }
+        }
+
+        body {
+          font-family: "Times New Roman", serif;
+        }
+
+        .phieu-container {
+          display: flex;
+          flex-direction: row;
+          flex-wrap: nowrap;
+          justify-content: space-between;
+          width: 100%;
+          margin-bottom: 20px;
+        }
+
+        .phieu-capxang {
+          width: 32%;
+          border: 1px dashed #000;
+          padding: 10px;
+          box-sizing: border-box;
+          border: none !important;
+          outline: none !important;
+        }
+
+        .title {
+          text-align: center;
+          font-weight: bold;
+          font-size: 14px;
+        }
+
+        .section {
+          font-size: 14px;
+          margin: 3px 0;
+        }
+
+        .sign {
+          margin-top: 10px;
+        }
+
+        .flex-sign {
+          display: flex;
+          justify-content: space-between;
+          margin-top: 10px;
+        }
+      </style>
+    </head>
+    <body onload="window.print(); window.close();">
+      ${content}
+    </body>
+    </html>
+  `);
+  printWindow.document.close();
+}
+</script>
+
+<!--Bootstrap 5 xuất hiện thị tháng -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/plugins/monthSelect/index.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/plugins/monthSelect/style.css">
+
+<!--Scrip ẩn/hiện Form cập nhật lệnh điều xe-->
+<script>
+  function editDieuXe(button) {
+    const form = document.getElementById("update-form");
+
+    document.getElementById("form-idupdate").value = button.dataset.idup || '';
+    document.getElementById("form-soupdate").value = button.dataset.soupdate || '';
+    document.getElementById("form-so-hidden").value = button.dataset.soupdate || '';
+    document.getElementById("form-ngayupdate").value = button.dataset.ngayupdate || '';
+    document.getElementById("form-taixeupdate").value = button.dataset.taixeupdate || '';
+    document.getElementById("form-sonhienlieu-update").value = button.dataset.sonhienlieuupdate || '';
+    document.getElementById("form-sonhienlieu-update-hidden").value = button.dataset.sonhienlieuupdate || '';
+
+    form.classList.remove("hidden");
+    form.classList.add("show");
+
+    form.scrollIntoView({ behavior: "smooth" });
+
+    setTimeout(() => {
+      form.querySelector("input:not([type=hidden])")?.focus();
+    }, 300);
+  }
+  function cancelUpdate() {
+    const form = document.getElementById("update-form");
+    form.reset(); // nếu form là <form id="update-form">
+    form.classList.remove("show");
+    form.classList.add("hidden");
+    // 🔁 Tải lại trang sau khi cập nhật danh sách
+        setTimeout(() => {
+          location.reload();
+        },); // Delay nhẹ cho người dùng thấy cập nhật
+  }
+  </script>
+
+<!--Script tạo tháng hiện thị theo tháng 1,2,3-->
+<script>
+  flatpickr("#monthPicker", {
+    plugins: [
+      new monthSelectPlugin({
+        shorthand: false, // hiển thị tháng đầy đủ (không viết tắt)
+        dateFormat: "m/Y", // giá trị thật để gửi đi (ví dụ: 05/2025)
+        altFormat: "m/Y"   // định dạng hiển thị (ví dụ: 05/2025)
+      })
+    ],
+    locale: {
+      months: {
+        shorthand: ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'],
+        longhand:  ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12']
+      }
+    }
+  });
+</script>
+
+{% endblock %}

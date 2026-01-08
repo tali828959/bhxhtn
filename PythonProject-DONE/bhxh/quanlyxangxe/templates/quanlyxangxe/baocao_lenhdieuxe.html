@@ -1,0 +1,455 @@
+{% extends "quanlyxangxe/base_baocao_xangxe.html" %}
+{% block title %}In Lệnh Điều Xe{% endblock %}
+
+{% block baocao_content %}
+
+<style>
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 5mm;
+      }
+      .page-break {
+        page-break-after: always;
+      }
+    }
+    body {
+      font-family: "Times New Roman", serif;
+      background: #f8f9fa;
+      margin: 0;
+      padding: 10px;
+
+    }
+    .page {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .phieu-container {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap; /* Ngăn xuống dòng */
+      justify-content: space-between;
+      width: 100%;
+      margin-bottom: 5px;
+      outline: none;
+      border: none;
+    }
+    .phieu-container p {
+        margin-bottom: 5px; /* Khoảng cách dưới mỗi đoạn văn nhỏ lại */
+        line-height: 1.2; /* Đảm bảo khoảng cách dòng nhỏ */
+    }
+    .phieu-container h3,
+          .phieu-container h2 {
+            margin-bottom: 5px !important;
+            line-height: 1.2 !important;
+          }
+    .phieu-capxang-nho {
+      width: 40%;
+      padding: 5px;
+      box-sizing: border-box;
+    }
+    .phieu-capxang-lon {
+      width: 60%;
+      padding: 5px;
+      box-sizing: border-box;
+      margin-left: 50px;
+    }
+    .title {
+      text-align: center;
+      font-weight: bold;
+      font-size: 30px;
+      margin-bottom: 5px;
+    }
+    .title-small {
+      text-align: center;
+      font-size: 18px;
+      margin-bottom: 2px;
+    }
+    .section {
+      font-size: 18px;
+      margin: 2px 0;
+    }
+    .section-right {
+      text-align: right;
+      font-size: 18px;
+      margin: 2px 0;
+    }
+    .sign {
+      margin-top: 2px;
+    }
+    .flex-sign {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 2px;
+    }
+</style>
+
+<form method="GET" class="row g-2 mb-4" style="display: flex; align-items: center;">
+    <div class="col-md-3">
+      <input type="month" name="ngaythang_hientai" class="form-control" value="{{ request.GET.ngaythang_hientai|default:ngaythang_hientai }}" style="width: 200px; display: inline-block;">
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-primary">📅 Xem trước</button>
+    </div>
+    <div class="col-md-2">
+      <button type="button" class="btn btn-success" onclick="printPreview()">🖨️ In tất cả</button>
+    </div>
+    <div class="col-md-3">
+        <button onclick="printCurrentPage()" class="btn btn-success">🖨️ In Trang Hiện Tại</button>
+    </div>
+</form>
+
+<div class="card card-body shadow-sm">
+  <div class="mt-3 text-center">
+    <button onclick="prevPage()" class="btn btn-primary">⬅️ Lệnh trước</button>
+    <span id="current-page">1</span> / <span id="total-pages"></span>
+    <button onclick="nextPage()" class="btn btn-primary">➡️ Lệnh sau</button>
+  </div><br>
+  <div id="print-preview" class="p-4 bg-white shadow rounded">
+      {% for dx in danhsach %}
+        <div class="phieu-container">
+          <div class="phieu-capxang-nho">
+              <h5 class="text-left">&emsp;BHXH VIỆT NAM<br><strong>BHXH TỈNH LONG AN</strong> </h5>
+              <div class="title"><strong>LỆNH ĐIỀU XE</strong></div>
+              <div class="title-small"><strong>Số: {{ dx.SO }}</strong></div>
+              <p class="text-center"></p>
+              <div class="section">- Căn cứ quyết định của Giám đốc</div>
+              <div class="section">- Số đăng ký của xe: {{ dx.ID_XE.SODK }}</div>
+              <div class="section">- Họ tên lái xe: {{ dx.ID_XE.ID_NV.HOTEN }}</div>
+              <div class="section">- Họ tên người dùng xe: {{ dx.ID_NV.HOTEN }}</div>
+              <div class="section">- Chức vụ: {{ dx.ID_NV.CHUCVU }}</div>
+              <div class="section">- Đơn vị: {{ dx.ID_PHONG.TENDV }}</div>
+              <div class="section">- Nơi đến công tác: {{ dx.NOIDEN }}</div>
+              <div class="section">- Nội dung công việc: {{ dx.CONGVIEC }}</div>
+              <div class="section">- Số km bắt đầu: {{ dx.DAU }} , kết thúc: {{ dx.DUOI }}</div>
+              <div class="section">- Đi từ ngày: {{ dx.NGAYDI|date:"d/m/Y" }}</div>
+              <div class="section">- Đến ngày: {{ dx.NGAYDEN|date:"d/m/Y" }}</div>
+              <p class="text-center"></p>
+              <div class="section-right">
+                Long An, ngày {{ dx.NGAY|date:"d" }} tháng {{ dx.NGAY|date:"m" }} năm {{ dx.NGAY|date:"Y" }}
+              </div>
+              <div class="sign flex-sign">
+                  <div style="text-align: center;"><br><br><br>NGƯỜI NHẬN</div>
+                  <div style="text-align: center;">
+                    <br>TL. GIÁM ĐỐC
+                    <br>KT.CHÁNH VĂN PHÒNG
+                    <br>P.CHÁNH VĂN PHÒNG</div>
+              </div>
+              <br><br><br>
+              <div class="sign flex-sign" >
+                  <div style="text-align: center;"><br><strong><span>{{ dx.ID_XE.ID_NV.HOTEN }}</span></strong></div>
+                  <div style="text-align: center;"><br><strong>Phạm Sương Thanh</strong></div>
+              </div>
+          </div>
+          <div class="phieu-capxang-lon">
+              <h5 class="text-left">&emsp;BHXH VIỆT NAM<br><strong>BHXH TỈNH LONG AN</strong> </h5>
+              <div class="title"><strong>LỆNH ĐIỀU XE</strong></div>
+              <div class="title-small"><strong>Số: {{ dx.SO }}</strong></div>
+              <p class="text-center"></p>
+              <div class="section">- Căn cứ quyết định của Giám đốc</div>
+              <div class="section">- Số đăng ký của xe: {{ dx.ID_XE.SODK }}</div>
+              <div class="section">- Họ tên lái xe: {{ dx.ID_XE.ID_NV.HOTEN }}</div>
+              <div class="section">- Họ tên người dùng xe: {{ dx.ID_NV.HOTEN }}</div>
+              <div class="section">- Chức vụ: {{ dx.ID_NV.CHUCVU }}</div>
+              <div class="section">- Đơn vị: {{ dx.ID_PHONG.TENDV }}</div>
+              <div class="section">- Nơi đến công tác: {{ dx.NOIDEN }}</div>
+              <div class="section">- Nội dung công việc: {{ dx.CONGVIEC }}</div>
+              <div class="section">- Số km bắt đầu: {{ dx.DAU }} , kết thúc: {{ dx.DUOI }}</div>
+              <div class="section">- Đi từ ngày: {{ dx.NGAYDI|date:"d/m/Y" }}</div>
+              <div class="section">- Đến ngày: {{ dx.NGAYDEN|date:"d/m/Y" }}</div>
+              <p class="text-center"></p>
+              <div class="section-right">
+                Long An, ngày {{ dx.NGAY|date:"d" }} tháng {{ dx.NGAY|date:"m" }} năm {{ dx.NGAY|date:"Y" }}
+              </div>
+              <div class="sign flex-sign">
+                  <div style="text-align: center;"><br><br><br>&emsp;&emsp;&emsp;&emsp;NGƯỜI NHẬN</div>
+                  <div style="text-align: center;">
+                    <br>TL. GIÁM ĐỐC
+                    <br>KT.CHÁNH VĂN PHÒNG
+                    <br>P.CHÁNH VĂN PHÒNG
+                  </div>
+              </div>
+              <br><br><br>
+              <div class="sign flex-sign" >
+                  <div style="text-align: center;"><br><strong><span>&emsp;&emsp;&emsp;&emsp;{{ dx.ID_XE.ID_NV.HOTEN }}</span></strong></div>
+                  <div style="text-align: center;"><br><strong>Phạm Sương Thanh</strong></div>
+              </div>
+          </div>
+        </div>
+        <div class="page-break"> </div>
+            {%  empty %}
+        <div class="alert alert-info">Không có dữ liệu lệnh điều xe trong tháng này.</div>
+      {% endfor %}
+  </div>
+</div>
+<!--Script in tất cả-->
+<script>
+function printPreview() {
+    const printArea = document.getElementById("print-preview");
+
+    // Lấy tất cả các lệnh điều xe (bao gồm cả những lệnh bị ẩn)
+    const pages = printArea.querySelectorAll(".phieu-container");
+    if (pages.length < 1) {
+        alert("Không có lệnh điều xe nào để in.");
+        return;
+    }
+
+    let content = "";
+    pages.forEach(page => {
+        content += `<div class="phieu-container" style="display: flex;">${page.innerHTML}</div><div class="page-break"></div>`;
+    });
+
+    const printWindow = window.open('', '', 'width=1200,height=800');
+    printWindow.document.write(`
+      <html>
+      <head>
+        <title>In Lệnh Điều Xe</title>
+        <style>
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 5mm;
+      }
+      .page-break {
+        page-break-after: always;
+      }
+    }
+    body {
+      font-family: "Times New Roman", serif;
+      background: #f8f9fa;
+      margin: 0;
+      padding: 10px;
+
+    }
+    .page {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .phieu-container {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap; /* Ngăn xuống dòng */
+      justify-content: space-between;
+      width: 100%;
+      margin-bottom: 5px;
+      outline: none;
+      border: none;
+    }
+    .phieu-container p {
+        margin-bottom: 5px; /* Khoảng cách dưới mỗi đoạn văn nhỏ lại */
+        line-height: 1.2; /* Đảm bảo khoảng cách dòng nhỏ */
+    }
+    .phieu-container h3,
+          .phieu-container h2 {
+            margin-bottom: 5px !important;
+            line-height: 1.2 !important;
+          }
+    .phieu-capxang-nho {
+      width: 40%;
+      padding: 5px;
+      box-sizing: border-box;
+    }
+    .phieu-capxang-lon {
+      width: 60%;
+      padding: 5px;
+      box-sizing: border-box;
+      margin-left: 50px;
+    }
+    .title {
+      text-align: center;
+      font-weight: bold;
+      font-size: 30px;
+      margin-bottom: 5px;
+    }
+    .title-small {
+      text-align: center;
+      font-size: 18px;
+      margin-bottom: 2px;
+    }
+    .section {
+      font-size: 18px;
+      margin: 2px 0;
+    }
+    .section-right {
+      text-align: right;
+      font-size: 18px;
+      margin: 2px 0;
+    }
+    .sign {
+      margin-top: 2px;
+    }
+    .flex-sign {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 2px;
+    }
+</style>
+      </head>
+      <body onload="window.print(); window.close();">
+         <div id="print-area">
+          ${content}
+        </div>
+      </body>
+      </html>
+    `);
+    printWindow.document.close();
+}
+
+</script>
+<!--Script phân trang-->
+<script>
+let currentPage = 1;
+let totalPages = 0;
+
+// Khi trang được tải, tính tổng số lệnh và hiển thị trang đầu tiên
+    document.addEventListener("DOMContentLoaded", function() {
+    const pages = document.querySelectorAll(".phieu-container");
+    totalPages = pages.length;
+    document.getElementById("total-pages").innerText = totalPages;
+
+    if (totalPages > 0) {
+        showPage(currentPage);
+    }
+});
+
+// Hiển thị trang theo số thứ tự
+function showPage(page) {
+    const pages = document.querySelectorAll(".phieu-container");
+
+    pages.forEach((pageElement, index) => {
+        if (index === page - 1) {
+            pageElement.style.display = "flex";
+        } else {
+            pageElement.style.display = "none";
+        }
+    });
+
+    document.getElementById("current-page").innerText = page;
+}
+
+// Chuyển đến trang tiếp theo
+function nextPage() {
+    if (currentPage < totalPages) {
+        currentPage++;
+        showPage(currentPage);
+    }
+}
+
+// Chuyển đến trang trước
+function prevPage() {
+    if (currentPage > 1) {
+        currentPage--;
+        showPage(currentPage);
+    }
+}
+</script>
+<!--Script in trang hiện tại-->
+<script>
+function printCurrentPage() {
+    // Lấy trang hiện tại (phiếu điều xe)
+    const pages = document.querySelectorAll(".phieu-container");
+    const currentPage = parseInt(document.getElementById("current-page").innerText);
+    const content = pages[currentPage - 1].outerHTML; // Chỉ lấy trang hiện tại
+
+    const printWindow = window.open('', '', 'width=1200,height=800');
+    printWindow.document.write(`
+      <html>
+      <head>
+        <title>In Lệnh Điều Xe - Trang ${currentPage}</title>
+        <style>
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 5mm;
+      }
+      .page-break {
+        page-break-after: always;
+      }
+    }
+    body {
+      font-family: "Times New Roman", serif;
+      background: #f8f9fa;
+      margin: 0;
+      padding: 10px;
+
+    }
+    .page {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .phieu-container {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap; /* Ngăn xuống dòng */
+      justify-content: space-between;
+      width: 100%;
+      margin-bottom: 5px;
+      outline: none;
+      border: none;
+    }
+    .phieu-container p {
+        margin-bottom: 5px; /* Khoảng cách dưới mỗi đoạn văn nhỏ lại */
+        line-height: 1.2; /* Đảm bảo khoảng cách dòng nhỏ */
+    }
+    .phieu-container h3,
+          .phieu-container h2 {
+            margin-bottom: 5px !important;
+            line-height: 1.2 !important;
+          }
+    .phieu-capxang-nho {
+      width: 40%;
+      padding: 5px;
+      box-sizing: border-box;
+    }
+    .phieu-capxang-lon {
+      width: 60%;
+      padding: 5px;
+      box-sizing: border-box;
+      margin-left: 50px;
+    }
+    .title {
+      text-align: center;
+      font-weight: bold;
+      font-size: 30px;
+      margin-bottom: 5px;
+    }
+    .title-small {
+      text-align: center;
+      font-size: 18px;
+      margin-bottom: 2px;
+    }
+    .section {
+      font-size: 18px;
+      margin: 2px 0;
+    }
+    .section-right {
+      text-align: right;
+      font-size: 18px;
+      margin: 2px 0;
+    }
+    .sign {
+      margin-top: 2px;
+    }
+    .flex-sign {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 2px;
+    }
+</style>
+      </head>
+      <body onload="window.print(); window.close();">
+        ${content}
+      </body>
+      </html>
+    `);
+    printWindow.document.close();
+}
+</script>
+
+{% endblock %}

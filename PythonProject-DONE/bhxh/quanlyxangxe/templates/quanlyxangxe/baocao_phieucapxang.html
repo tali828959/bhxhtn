@@ -1,0 +1,396 @@
+{% extends "quanlyxangxe/base_baocao_xangxe.html" %}
+{% block title %}In Phiếu Cấp Xăng{% endblock %}
+
+{% block baocao_content %}
+
+<style>
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 5mm;
+      }
+      .page-break {
+        page-break-after: always;
+      }
+    }
+    body {
+      font-family: "Times New Roman", serif;
+      background: #f8f9fa;
+      margin: 0;
+      padding: 10px;
+    }
+    .page {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      margin-bottom: 30px;
+    }
+    .phieu-container {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap; /* Ngăn xuống dòng */
+      justify-content: space-between;
+      width: 100%;
+      margin-bottom: 5px;
+      outline: none;
+      border: none;
+    }
+    .phieu-capxang-nho {
+      width: 40%;
+      padding: 10px;
+      box-sizing: border-box;
+    }
+    .phieu-capxang-lon {
+      width: 60%;
+      padding: 10px;
+      box-sizing: border-box;
+    }
+    .phieu-container p {
+        margin: 0 0 2px 0 !important; /* Giảm khoảng cách giữa các dòng */
+        line-height: 1.2 !important;   /* Đảm bảo khoảng cách dòng nhỏ */
+      }
+
+    .phieu-container h3,
+    .phieu-container h2 {
+        margin-bottom: 5px !important;
+        line-height: 1.2 !important;
+        }
+    .title {
+      text-align: center;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    .section {
+      font-size: 14px;
+      margin: 3px 0;
+    }
+
+    .sign {
+      margin-top: 10px;
+    }
+
+    .flex-sign {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+    }
+</style>
+
+<form method="GET" class="row g-2 mb-4" style="display: flex; align-items: center;">
+  <div class="col-md-3">
+      <input type="month" name="ngaythang_hientai" value="{{ request.GET.ngaythang_hientai|default:ngaythang_hientai }}" class="form-control" style="width: 200px; display: inline-block;">
+  </div>
+  <div class="col-md-2">
+    <button type="submit" class="btn btn-primary">📅 Xem trước</button>
+  </div>
+  <div class="col-md-2">
+    <button type="button" class="btn btn-success" onclick="printPreview()">🖨️ In tất cả</button>
+  </div>
+  <div class="col-md-3">
+    <button onclick="printCurrentPage()" class="btn btn-success">🖨️ In Trang Hiện Tại</button>
+  </div>
+</form>
+
+<div class="card card-body shadow-sm">
+  <div class="mt-3 text-center">
+    <button onclick="prevPage()" class="btn btn-primary">⬅️ Lệnh trước</button>
+    <span id="current-page">1</span> / <span id="total-pages"></span>
+    <button onclick="nextPage()" class="btn btn-primary">➡️ Lệnh sau</button>
+  </div><br>
+  <div id="print-area" class="p-4 bg-white shadow rounded">
+  {% for dx in danhsach %}
+    <div class="phieu-container">
+      {% for i in "123" %}
+      <div class="phieu-capxang">
+        <div class="title">
+          CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc
+        </div>
+        <div class="section text-end">Long An, ngày {{ dx.NGAY|date:"d" }} tháng {{ dx.NGAY|date:"m" }} năm {{ dx.NGAY|date:"Y" }}</div>
+        <div class="section title">
+          PHIẾU CẤP XĂNG{% if i == "2" %} (LCT){% elif i == "3" %} (Cấp){% endif %}
+        </div>
+        <div class="section"><strong>Số:</strong> {{ dx.SO }}</div>
+        <div class="section">- Xe số: {{ dx.ID_XE.SODK }}</div>
+        <div class="section">- Lái xe: {{ dx.ID_XE.ID_NV.HOTEN }}</div>
+        <div class="section">- Nơi đến: {{ dx.NOIDEN }}</div>
+        <div class="section">- Số km dự kiến: {{ dx.SOKM }}</div>
+        <div class="section">- Nhiên liệu (xăng A95): {{ dx.NHIENLIEU }}</div>
+
+        <div class="sign flex-sign">
+          <div><br>NGƯỜI NHẬN<br></div>
+          <div>TL. GIÁM ĐỐC<br>CHÁNH VĂN PHÒNG</div>
+        </div>
+        <br><br><br>
+
+        <div class="flex-sign">
+          <div><br><strong>{{ dx.ID_XE.ID_NV.HOTEN }}</strong></div>
+          <div><br><strong>Phạm Sương Thanh</strong></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% endfor %}
+  </div>
+</div>
+
+<!--Script in tất cả-->
+<script>
+function printPreview() {
+  const printArea = document.getElementById("print-area");
+
+  // Lấy tất cả các phieu cap xang (bao gồm cả những phieu bị ẩn)
+    const pages = printArea.querySelectorAll(".phieu-container");
+    if (pages.length < 1) {
+        alert("Không có phieu cap xang nào để in.");
+        return;
+    }
+  let content = "";
+    pages.forEach((page, index) => {
+        content += `<div class="phieu-container" style="display: flex;">${page.innerHTML}</div>`;
+
+        // Chỉ thêm page-break sau mỗi 2 content, trừ trường hợp là content cuối cùng
+        if ((index + 1) % 2 === 0 && index < pages.length - 1) {
+            content += `<div class="page-break"></div>`;
+        }
+    });
+
+  const printWindow = window.open('', '', 'width=1200,height=800');
+  printWindow.document.write(`
+    <html>
+    <head>
+      <title>In Phiếu Cấp Xăng</title>
+      <style>
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 5mm;
+      }
+      .page-break {
+        page-break-after: always;
+      }
+    }
+    body {
+      font-family: "Times New Roman", serif;
+      background: #f8f9fa;
+      margin: 0;
+      padding: 10px;
+    }
+    .page {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      margin-bottom: 30px;
+    }
+    .phieu-container {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap; /* Ngăn xuống dòng */
+      justify-content: space-between;
+      width: 100%;
+      margin-bottom: 5px;
+    }
+    .phieu-capxang-nho {
+      width: 40%;
+      padding: 10px;
+      box-sizing: border-box;
+    }
+    .phieu-capxang-lon {
+      width: 60%;
+      padding: 10px;
+      box-sizing: border-box;
+    }
+    .phieu-container p {
+        margin: 0 0 2px 0 !important; /* Giảm khoảng cách giữa các dòng */
+        line-height: 1.2 !important;   /* Đảm bảo khoảng cách dòng nhỏ */
+      }
+
+    .phieu-container h3,
+    .phieu-container h2 {
+        margin-bottom: 5px !important;
+        line-height: 1.2 !important;
+        }
+    .title {
+      text-align: center;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    .section {
+      font-size: 14px;
+      margin: 3px 0;
+    }
+
+    .sign {
+      margin-top: 10px;
+    }
+
+    .flex-sign {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+    }
+</style>
+    </head>
+    <body onload="window.print(); window.close();">
+      <div id="print-area" class="page" style="gap: 20px;">
+          ${content}
+        </div>
+    </body>
+    </html>
+  `);
+  printWindow.document.close();
+}
+</script>
+<!--Script phân trang-->
+<script>
+let currentPage = 1;
+let totalPages = 0;
+
+// Khi trang được tải, tính tổng số lệnh và hiển thị trang đầu tiên
+    document.addEventListener("DOMContentLoaded", function() {
+    const pages = document.querySelectorAll(".phieu-container");
+    totalPages = Math.ceil(pages.length / 2); // Chia tổng số trang cho 2
+    document.getElementById("total-pages").innerText = totalPages;
+
+    if (totalPages > 0) {
+        showPage(currentPage);
+    }
+});
+
+// Hiển thị trang theo số thứ tự
+function showPage(page) {
+    const pages = document.querySelectorAll(".phieu-container");
+
+    pages.forEach((pageElement, index) => {
+        if (index >= (page - 1) * 2 && index < page * 2) {
+            pageElement.style.display = "flex";
+        } else {
+            pageElement.style.display = "none";
+        }
+    });
+
+    document.getElementById("current-page").innerText = page;
+}
+
+// Chuyển đến trang tiếp theo
+function nextPage() {
+    if (currentPage < totalPages) {
+        currentPage++;
+        showPage(currentPage);
+    }
+}
+
+// Chuyển đến trang trước
+function prevPage() {
+    if (currentPage > 1) {
+        currentPage--;
+        showPage(currentPage);
+    }
+}
+</script>
+<!--Script in trang hiện tại-->
+<script>
+function printCurrentPage() {
+    // Lấy các trang đang hiển thị (2 content)
+    const pages = document.querySelectorAll(".phieu-container");
+    const currentPage = parseInt(document.getElementById("current-page").innerText);
+
+    // Tính toán chỉ số của hai content cần in
+    const startIndex = (currentPage - 1) * 2;
+    const endIndex = startIndex + 2;
+    let content = "";
+
+    for (let i = startIndex; i < endIndex && i < pages.length; i++) {
+        content += pages[i].outerHTML;
+    }
+
+    const printWindow = window.open('', '', 'width=1200,height=800');
+    printWindow.document.write(`
+      <html>
+      <head>
+        <title>In Lệnh Điều Xe - Trang ${currentPage}</title>
+        <style>
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 5mm;
+      }
+      .page-break {
+        page-break-after: always;
+      }
+    }
+    body {
+      font-family: "Times New Roman", serif;
+      background: #f8f9fa;
+      margin: 0;
+      padding: 10px;
+    }
+    .page {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      margin-bottom: 30px;
+    }
+    .phieu-container {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap; /* Ngăn xuống dòng */
+      justify-content: space-between;
+      width: 100%;
+      margin-bottom: 5px;
+    }
+    .phieu-capxang-nho {
+      width: 40%;
+      padding: 10px;
+      box-sizing: border-box;
+    }
+    .phieu-capxang-lon {
+      width: 60%;
+      padding: 10px;
+      box-sizing: border-box;
+    }
+    .phieu-container p {
+        margin: 0 0 2px 0 !important; /* Giảm khoảng cách giữa các dòng */
+        line-height: 1.2 !important;   /* Đảm bảo khoảng cách dòng nhỏ */
+      }
+
+    .phieu-container h3,
+    .phieu-container h2 {
+        margin-bottom: 5px !important;
+        line-height: 1.2 !important;
+        }
+    .title {
+      text-align: center;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    .section {
+      font-size: 14px;
+      margin: 3px 0;
+    }
+
+    .sign {
+      margin-top: 10px;
+    }
+
+    .flex-sign {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+    }
+</style>
+      </head>
+      <body onload="window.print(); window.close();">
+        <div class="page" style="gap: 20px;"> <!-- Đặt khoảng cách giữa 2 content -->
+          ${content}
+        </div>
+      </body>
+      </html>
+    `);
+    printWindow.document.close();
+}
+</script>
+
+{% endblock %}

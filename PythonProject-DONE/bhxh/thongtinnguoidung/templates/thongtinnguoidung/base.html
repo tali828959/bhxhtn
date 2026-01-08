@@ -1,0 +1,75 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+   <meta charset="UTF-8">
+  <title>Hệ thống quản lý truy cập</title>
+  <link href="{% static 'bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
+  <style>
+    body {
+      background-color: #f0f4f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .dashboard {
+      max-width: 800px;
+      width: 100%;
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.1);
+    }
+    .system-box {
+      background: #f8f9fa;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+      font-weight: 500;
+      transition: 0.2s;
+    }
+    .system-box:hover {
+      background: #e6f0ff;
+      transform: translateY(-2px);
+    }
+    .system-icon {
+      font-size: 30px;
+      margin-bottom: 10px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+<div class="dashboard text-center">
+    <div>
+      {% if 'ten' in request.session %}
+        Xin chào, {{ request.session.ten }} !
+        <i class="ti-power-off"></i><a href="{% url 'thongtinnguoidung:dangxuat.html'%}">Đăng Xuất</a>
+      {% endif %}
+    </div>
+    <h4 class="text-primary mb-4">HỆ THỐNG QUẢN LÝ PHẦN MỀM TRUY CẬP</h4>
+      <div class="row g-4">
+        <div class="col-md-6">
+<!-- Đường dẫn url 'quanlyxangxe:danhsach_dieuxe' quanlyxangxe -> view.py lấy thông tin name của các path-->
+          <a href="{% url 'quanlyxangxe:danhsach_dieuxe'%}" class="text-decoration-none text-dark">
+            <div class="system-box">
+              <span class="system-icon">⛽</span>
+              Hệ thống quản lý xăng xe
+            </div>
+          </a>
+        </div>
+        <div class="col-md-6">
+          <a href="#" class="text-decoration-none text-dark">
+            <div class="system-box">
+              <span class="system-icon">🚗</span>
+              Hệ thống quản lý điều xe
+            </div>
+          </a>
+        </div>
+      </div>
+</div>
+  <script src="{% static 'bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+</body>
+</html>
